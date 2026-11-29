@@ -30,6 +30,8 @@ import * as THREE from "../vendor/three.module.min.js";
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const updateLoader = (message) => {
     if (sceneLoaderStatus) sceneLoaderStatus.textContent = message;
@@ -76,6 +78,9 @@ import * as THREE from "../vendor/three.module.min.js";
   let qualityFrameDuration = 0;
   let qualityFrameCount = 0;
   let cameraBaseHeight = 5.3;
+  let resizeFrame = 0;
+  let shadowUpdateTime = 0;
+  const targetFrameInterval = lowQuality ? 1000 / 30 : (mediumQuality ? 1000 / 45 : 1000 / 60);
 
   const treeDisplay = new THREE.Group();
   world.add(treeDisplay);
@@ -679,7 +684,11 @@ import * as THREE from "../vendor/three.module.min.js";
     const rect = scene.getBoundingClientRect();
     const portrait = rect.width / rect.height < 0.75;
     const maxPixelRatio = lowQuality ? 1 : (mediumQuality ? 1.35 : 1.75);
-    const pixelRatio = Math.min(devicePixelRatio || 1, maxPixelRatio);
+    const deviceRatio = Math.min(devicePixelRatio || 1, maxPixelRatio);
+    const renderedPixels = rect.width * rect.height * deviceRatio * deviceRatio;
+    const pixelBudget = lowQuality ? 900000 : (mediumQuality ? 1300000 : 2200000);
+    const budgetRatio = Math.sqrt(Math.min(1, pixelBudget / Math.max(1, renderedPixels)));
+    const pixelRatio = Math.max(0.75, deviceRatio * budgetRatio);
     treeDisplay.position.set(portrait ? 0.3 : 0, portrait ? -1 : -0.3, portrait ? 0.8 : 1.1);
     treeDisplay.scale.setScalar(portrait ? 0.78 : 0.8);
     renderer.setPixelRatio(pixelRatio);
@@ -693,7 +702,16 @@ import * as THREE from "../vendor/three.module.min.js";
     camera.updateProjectionMatrix();
     updateSnowBounds(rect);
     updateDecorationPositions(rect);
+    renderer.shadowMap.needsUpdate = true;
     renderer.render(world, camera);
+  }
+
+  function queueResize() {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resize();
+    });
   }
 
   function updateDecorationPositions(rect) {
@@ -780,10 +798,20 @@ import * as THREE from "../vendor/three.module.min.js";
   function animate(now) {
     frame = 0;
     if (disposed || hidden || !playing) return;
+    const elapsedSinceFrame = now - lastTime;
+    if (elapsedSinceFrame < targetFrameInterval) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
     frame = requestAnimationFrame(animate);
-    const frameDuration = now - lastTime;
+    const frameDuration = elapsedSinceFrame;
     const delta = Math.min(frameDuration / 1000, 0.05);
     lastTime = now;
+    if (now - shadowUpdateTime >= (lowQuality ? 160 : 100)
+      && (dragging || Math.abs(pointerVelocity) > 0.01 || introProgress < 1)) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowUpdateTime = now;
+    }
     adaptQuality(now, frameDuration);
     elapsed += delta;
 
@@ -853,7 +881,7 @@ import * as THREE from "../vendor/three.module.min.js";
 
   const music = new Audio("assets/audio/background.mp3");
   music.loop = true;
-  music.preload = "auto";
+  music.preload = "metadata";
   music.volume = 0.5;
   let musicEnabled = true;
   try {
@@ -897,10 +925,13 @@ import * as THREE from "../vendor/three.module.min.js";
     if (!musicEnabled || !music.paused) return;
     playMusic();
   };
-  window.addEventListener("pointerdown", unlockMusic, { once: true });
   window.addEventListener("keydown", unlockMusic, { once: true });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) playMusic();
+    if (document.hidden) {
+      music.pause();
+    } else {
+      playMusic();
+    }
   });
   updateMusicButton(musicEnabled);
   if (musicEnabled) playMusic();
@@ -988,7 +1019,7 @@ import * as THREE from "../vendor/three.module.min.js";
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([...ornamentObjects, star, ...bulbs, ...giftMeshes], false)[0];
+    const hit = raycaster.intersectObjects([...ornamentObjects, star, ...bulbs, ...giftMeshes], true)[0];
     if (!hit) return;
     const object = hit.object;
     if (giftMeshes.includes(object)) {
@@ -1017,15 +1048,20 @@ import * as THREE from "../vendor/three.module.min.js";
     if (hidden) stopAnimation();
     else startAnimation();
   });
-  window.addEventListener("resize", resize, { passive: true });
+  window.addEventListener("resize", queueResize, { passive: true });
+  window.addEventListener("orientationchange", queueResize, { passive: true });
   reducedMotion.addEventListener?.("change", () => {
     if (reducedMotion.matches) {
       playing = false;
       stopAnimation();
       renderer.render(world, camera);
+    } else {
+      playing = true;
+      startAnimation();
     }
   });
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) return;
     disposed = true;
     cancelAnimationFrame(frame);
     music.pause();
