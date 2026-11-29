@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020711">
+  <meta name="description" content="Hoạt cảnh cây thông Noel phủ tuyết và ánh sáng lung linh.">
+  <title>Christmas — Ánh sáng mùa đông</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="experience" id="experience">
+    <section class="scene" aria-label="Hoạt cảnh cây thông Noel">
+      <div class="sky-stars" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <canvas class="scene__canvas" id="christmasScene" role="button" tabindex="0" aria-label="Cây thông Noel. Nhấn để nhận lời chúc hoặc kéo để xoay cây."></canvas>
+      <div class="tree-decorations" role="group" aria-label="Tương tác với cây thông">
+        <button class="tree-decoration" type="button" data-item="star" aria-label="Làm ngôi sao trên đỉnh cây tỏa sáng" aria-pressed="false"></button>
+        <button class="tree-decoration" type="button" data-item="gold ornament" aria-label="Thắp sáng quả châu vàng" aria-pressed="false"></button>
+        <button class="tree-decoration" type="button" data-item="blue ornament" aria-label="Thắp sáng quả châu xanh" aria-pressed="false"></button>
+        <button class="tree-decoration" type="button" data-item="red ornament" aria-label="Thắp sáng quả châu đỏ" aria-pressed="false"></button>
+      </div>
+      <div class="wish-modal" id="wishModal" hidden>
+        <section class="wish-card" role="dialog" aria-modal="true" aria-labelledby="wishTitle" aria-describedby="wishMessage">
+          <button class="wish-card__close" id="wishClose" type="button" aria-label="Đóng lời chúc">×</button>
+          <p class="wish-card__eyebrow" aria-hidden="true">MÓN QUÀ GIÁNG SINH</p>
+          <h2 class="wish-card__title" id="wishTitle">Một lời chúc dành tặng em</h2>
+          <p class="wish-card__message" id="wishMessage"></p>
+          <button class="wish-card__button" id="wishThanks" type="button">Cảm ơn nhé ✨</button>
+        </section>
+      </div>
+    </section>
+
+    <footer class="control-area">
+      <p class="control-area__caption" id="controlHint"></p>
+      <p class="sr-only" id="controlStatus" aria-live="polite"></p>
+    </footer>
+    <button class="music-toggle" id="musicToggle" type="button" aria-label="Bật nhạc Noel" aria-pressed="false" title="Bật nhạc Noel">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="music-toggle__speaker" d="M4 9v6h4l5 4V5L8 9H4Z"/>
+        <path class="music-toggle__waves" d="M16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>
+        <path class="music-toggle__slash" d="m16 9 5 6m0-6-5 6"/>
+      </svg>
+    </button>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
