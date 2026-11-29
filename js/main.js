@@ -884,9 +884,6 @@ import * as THREE from "../vendor/three.module.min.js";
   music.preload = "metadata";
   music.volume = 0.5;
   let musicEnabled = true;
-  try {
-    musicEnabled = localStorage.getItem("christmas-music-enabled") !== "false";
-  } catch (_) {}
   const updateMusicButton = (enabled) => {
     musicButton.setAttribute("aria-pressed", String(enabled));
     musicButton.setAttribute("aria-label", enabled ? "Tắt nhạc Noel" : "Bật nhạc Noel");
@@ -894,16 +891,13 @@ import * as THREE from "../vendor/three.module.min.js";
   };
   const setMusicEnabled = (enabled) => {
     musicEnabled = enabled;
-    try {
-      localStorage.setItem("christmas-music-enabled", String(enabled));
-    } catch (_) {}
     updateMusicButton(enabled);
   };
   const playMusic = () => {
     if (!musicEnabled) return;
     music.play().catch(() => {
-      updateMusicButton(true);
-      announce("Nhạc sẽ tự bật sau khi bạn chạm hoặc nhấn vào trang.");
+      setMusicEnabled(false);
+      announce("Trình duyệt đang chặn tự phát nhạc. Nhấn nút loa để bật.");
     });
   };
   music.addEventListener("play", () => {
@@ -921,11 +915,6 @@ import * as THREE from "../vendor/three.module.min.js";
       playMusic();
     }
   });
-  const unlockMusic = () => {
-    if (!musicEnabled || !music.paused) return;
-    playMusic();
-  };
-  window.addEventListener("keydown", unlockMusic, { once: true });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       music.pause();

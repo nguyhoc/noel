@@ -26,12 +26,12 @@ Dự án là website tĩnh, không cần build hay cài package:
 
 ## Điều khiển
 - Tạm dừng/tiếp tục hoạt cảnh.
-- Bật/tắt nhạc Noel, hiệu ứng tuyết rơi và ánh sáng lung linh.
+- Bật/tắt nhạc Noel bằng nút loa; hiệu ứng tuyết rơi và ánh sáng lung linh.
 - Chạm/click các quả châu và ngôi sao trên cây để bật/tắt từng điểm sáng.
 - Chuyển sang chế độ toàn màn hình.
 - Các nút hỗ trợ bàn phím, cảm ứng và trình đọc màn hình; bố cục tự điều chỉnh trên màn hình nhỏ.
 
-Hoạt cảnh 3D có phần mở đầu xoay 360° với easing, quán tính khi kéo, chuyển động đung đưa nhẹ của quả châu, ánh sao nhịp nhàng, đèn lệch pha và camera chuyển động êm. Chuyển động tôn trọng tùy chọn giảm chuyển động của hệ thống. Nhạc nền dùng tệp MP3 cục bộ, tự phát khi trình duyệt cho phép và bật lại sau tương tác đầu tiên nếu bị chặn. Nút loa có thể bật/tắt nhạc; tùy chọn tắt được lưu trên trình duyệt.
+Hoạt cảnh 3D có phần mở đầu xoay 360° với easing, quán tính khi kéo, chuyển động đung đưa nhẹ của quả châu, ánh sao nhịp nhàng, đèn lệch pha và camera chuyển động êm. Chuyển động tôn trọng tùy chọn giảm chuyển động của hệ thống. Nhạc nền dùng tệp MP3 cục bộ và tự phát khi trình duyệt cho phép; nếu bị trình duyệt chặn, chỉ nút loa mới bật nhạc.
 
 ## Kiểm tra
 Kiểm tra cú pháp JavaScript bằng `node --check js/main.js`.
