@@ -31,7 +31,14 @@ Dự án là website tĩnh, không cần build hay cài package:
 - Chuyển sang chế độ toàn màn hình.
 - Các nút hỗ trợ bàn phím, cảm ứng và trình đọc màn hình; bố cục tự điều chỉnh trên màn hình nhỏ.
 
-Hoạt cảnh 3D có phần mở đầu xoay 360° với easing, quán tính khi kéo, chuyển động đung đưa nhẹ của quả châu, ánh sao nhịp nhàng, đèn lệch pha và camera chuyển động êm. Chuyển động tôn trọng tùy chọn giảm chuyển động của hệ thống. Nhạc nền dùng tệp MP3 cục bộ, website thử tự phát khi tải trang (trình duyệt có thể yêu cầu nhấn nút loa), có thể bật/tắt và tự dừng khi rời trang. Trạng thái phát không được lưu qua lần tải trang.
+Hoạt cảnh 3D có phần mở đầu xoay 360° với easing, quán tính khi kéo, chuyển động đung đưa nhẹ của quả châu, ánh sao nhịp nhàng, đèn lệch pha và camera chuyển động êm. Chuyển động tôn trọng tùy chọn giảm chuyển động của hệ thống. Nhạc nền dùng tệp MP3 cục bộ, tự phát khi trình duyệt cho phép và bật lại sau tương tác đầu tiên nếu bị chặn. Nút loa có thể bật/tắt nhạc; tùy chọn tắt được lưu trên trình duyệt.
 
 ## Kiểm tra
 Kiểm tra cú pháp JavaScript bằng `node --check js/main.js`.
+
+## Tối ưu chất lượng và hiệu suất
+- Tự động phân loại chất lượng thấp, trung bình hoặc cao theo dung lượng RAM, số lõi CPU và kích thước thiết bị.
+- Pixel ratio được giới hạn theo chất lượng thiết bị; bóng đổ dùng bản đồ 512/1024/1536 phù hợp.
+- Đạo cụ lá thông và quả trang trí tái sử dụng geometry/material để giảm tải tạo tài nguyên.
+- Tuyết rơi được tự điều chỉnh số lượng theo FPS; animation dừng khi tab bị ẩn.
+- Khung cảnh được khởi tạo theo từng giai đoạn, có màn hình chuẩn bị Noel và nền đứng sẵn trong lúc tải.

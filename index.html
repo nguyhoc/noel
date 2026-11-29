@@ -16,6 +16,13 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div class="scene-loader" id="sceneLoader" role="status" aria-live="polite">
+    <div class="scene-loader__snow" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p class="scene-loader__title">Đang chuẩn bị khung cảnh Noel</p>
+    <p class="scene-loader__status" id="sceneLoaderStatus">Khởi tạo khung cảnh...</p>
+  </div>
   <main class="experience" id="experience">
     <section class="scene" aria-label="Hoạt cảnh cây thông Noel">
       <div class="sky-stars" aria-hidden="true">
@@ -32,10 +39,10 @@
       <div class="wish-modal" id="wishModal" hidden>
         <section class="wish-card" role="dialog" aria-modal="true" aria-labelledby="wishTitle" aria-describedby="wishMessage">
           <button class="wish-card__close" id="wishClose" type="button" aria-label="Đóng lời chúc">×</button>
-          <p class="wish-card__eyebrow" aria-hidden="true">MÓN QUÀ GIÁNG SINH</p>
+          <p class="wish-card__eyebrow" aria-hidden="true">Quà giáng sinh nè</p>
           <h2 class="wish-card__title" id="wishTitle">Một lời chúc dành tặng em</h2>
           <p class="wish-card__message" id="wishMessage"></p>
-          <button class="wish-card__button" id="wishThanks" type="button">Cảm ơn nhé ✨</button>
+          <button class="wish-card__button" id="wishThanks" type="button">Ten kiu✨</button>
         </section>
       </div>
     </section>

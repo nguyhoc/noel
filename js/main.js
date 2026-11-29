@@ -11,6 +11,8 @@ import * as THREE from "../vendor/three.module.min.js";
   const wishMessage = document.getElementById("wishMessage");
   const wishClose = document.getElementById("wishClose");
   const wishThanks = document.getElementById("wishThanks");
+  const sceneLoader = document.getElementById("sceneLoader");
+  const sceneLoaderStatus = document.getElementById("sceneLoaderStatus");
   const decorations = [...document.querySelectorAll(".tree-decoration")];
   if (!scene || !canvas || !status || !musicButton || !wishModal || !wishMessage || !wishClose || !wishThanks) return;
 
@@ -18,6 +20,9 @@ import * as THREE from "../vendor/three.module.min.js";
   const lowQuality = matchMedia("(max-width: 700px), (pointer: coarse)").matches
     || (navigator.deviceMemory && navigator.deviceMemory <= 4)
     || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const mediumQuality = !lowQuality
+    && ((navigator.deviceMemory && navigator.deviceMemory <= 8)
+      || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 8));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowQuality, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x07111f, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -25,6 +30,22 @@ import * as THREE from "../vendor/three.module.min.js";
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const updateLoader = (message) => {
+    if (sceneLoaderStatus) sceneLoaderStatus.textContent = message;
+  };
+  const initStartedAt = performance.now();
+  window.__christmasPerformance = {
+    initStartedAt,
+    readyAt: null,
+    firstContentAt: null,
+    fps: 0,
+    quality: lowQuality ? "low" : (mediumQuality ? "medium" : "high")
+  };
+  const yieldToBrowser = () => new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+  const initialize = async () => {
 
   const world = new THREE.Scene();
   world.fog = new THREE.FogExp2(0x07111f, 0.018);
@@ -295,7 +316,11 @@ import * as THREE from "../vendor/three.module.min.js";
     });
     tree.add(tierGroup);
   }
-  for (let level = 0; level < 10; level += 1) branchLayer(level);
+  updateLoader("Dựng cành và lá thông...");
+  for (let level = 0; level < 10; level += 1) {
+    branchLayer(level);
+    await yieldToBrowser();
+  }
 
   function makeStarShape(radius) {
     const shape = new THREE.Shape();
@@ -324,19 +349,24 @@ import * as THREE from "../vendor/three.module.min.js";
 
   const ornamentObjects = [];
   const ornamentColors = [0xffd27d, 0x78d7ff, 0xff8296, 0xfff0b8];
+  const ornamentGeometry = new THREE.SphereGeometry(
+    0.13,
+    lowQuality ? 12 : 18,
+    lowQuality ? 8 : 12
+  );
+  const ornamentMaterials = ornamentColors.map((color) => new THREE.MeshPhysicalMaterial({
+    color,
+    roughness: 0.15,
+    metalness: 0.62,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08
+  }));
   for (let i = 0; i < 32; i += 1) {
     const y = 1.55 + (i % 8) * 0.82;
     const radius = 3.55 - y * 0.33;
     const a = i * 2.399 + (i % 3) * 0.28;
-    const geometry = new THREE.SphereGeometry(0.13 + (i % 4) * 0.018, 18, 12);
-    const material = new THREE.MeshPhysicalMaterial({
-      color: ornamentColors[i % ornamentColors.length],
-      roughness: 0.15,
-      metalness: 0.62,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08
-    });
-    const ornament = new THREE.Mesh(geometry, material);
+    const ornament = new THREE.Mesh(ornamentGeometry, ornamentMaterials[i % ornamentMaterials.length]);
+    ornament.scale.setScalar(1 + (i % 4) * 0.12);
     ornament.position.set(Math.cos(a) * Math.max(0.7, radius), y, Math.sin(a) * Math.max(0.7, radius));
     ornament.castShadow = true;
     ornament.userData.baseX = ornament.position.x;
@@ -362,22 +392,31 @@ import * as THREE from "../vendor/three.module.min.js";
   tree.add(garland);
 
   const bulbColors = [0xfff2b0, 0x8cdcff, 0xff8899, 0xc9fff2];
+  const bulbGeometry = new THREE.SphereGeometry(0.055, lowQuality ? 8 : 10, lowQuality ? 6 : 8);
+  const bulbMaterials = bulbColors.map((color) => new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 2.4,
+    roughness: 0.25
+  }));
   const bulbs = [];
+  updateLoader("Thêm dây đèn và quả châu...");
   for (let i = 0; i < 84; i += 1) {
     const t = i / 83;
     const y = 1.25 + t * 7.25;
     const radius = 3.75 - t * 3.16;
     const a = t * Math.PI * 10;
-    const color = bulbColors[i % bulbColors.length];
     const bulb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 10, 8),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.4, roughness: 0.25 })
+      bulbGeometry,
+      bulbMaterials[i % bulbMaterials.length]
     );
     bulb.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius);
     bulb.userData.phase = i * 1.93;
     bulbs.push(bulb);
     tree.add(bulb);
   }
+  await yieldToBrowser();
+  updateLoader("Bày hộp quà và hoàn thiện ánh sáng...");
 
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(11, 64),
@@ -526,7 +565,12 @@ import * as THREE from "../vendor/three.module.min.js";
   const key = new THREE.DirectionalLight(0xd9efff, 3.4);
   key.position.set(-5, 12, 8);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(
+    lowQuality ? 512 : (mediumQuality ? 1024 : 1536),
+    lowQuality ? 512 : (mediumQuality ? 1024 : 1536)
+  );
+  key.shadow.bias = -0.00018;
+  key.shadow.normalBias = 0.018;
   key.shadow.camera.left = -8;
   key.shadow.camera.right = 8;
   key.shadow.camera.top = 12;
@@ -536,7 +580,13 @@ import * as THREE from "../vendor/three.module.min.js";
   warm.position.set(-3.2, 5, 4.5);
   world.add(warm);
 
-  const snowCount = Math.min(lowQuality ? 360 : 1100, Math.max(lowQuality ? 160 : 280, Math.round(innerWidth * innerHeight / (lowQuality ? 2400 : 1500))));
+  await yieldToBrowser();
+  updateLoader("Khởi động tuyết rơi nhẹ...");
+  const snowCount = lowQuality
+    ? Math.min(260, Math.max(120, Math.round(innerWidth * innerHeight / 3600)))
+    : mediumQuality
+      ? Math.min(650, Math.max(220, Math.round(innerWidth * innerHeight / 2200)))
+      : Math.min(900, Math.max(320, Math.round(innerWidth * innerHeight / 1500)));
   let activeSnowCount = snowCount;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSizes = new Float32Array(snowCount);
@@ -628,7 +678,8 @@ import * as THREE from "../vendor/three.module.min.js";
   function resize() {
     const rect = scene.getBoundingClientRect();
     const portrait = rect.width / rect.height < 0.75;
-    const pixelRatio = Math.min(devicePixelRatio || 1, lowQuality ? 1 : 1.6);
+    const maxPixelRatio = lowQuality ? 1 : (mediumQuality ? 1.35 : 1.75);
+    const pixelRatio = Math.min(devicePixelRatio || 1, maxPixelRatio);
     treeDisplay.position.set(portrait ? 0.3 : 0, portrait ? -1 : -0.3, portrait ? 0.8 : 1.1);
     treeDisplay.scale.setScalar(portrait ? 0.78 : 0.8);
     renderer.setPixelRatio(pixelRatio);
@@ -713,6 +764,7 @@ import * as THREE from "../vendor/three.module.min.js";
     qualityFrameCount += 1;
     if (now - qualityWindowStart < 1800) return;
     const average = qualityFrameCount ? qualityFrameDuration / qualityFrameCount : 0;
+    window.__christmasPerformance.fps = average > 0 ? Math.round(1000 / average) : 0;
     if (average > 27 && activeSnowCount > 160) {
       activeSnowCount = Math.max(160, Math.floor(activeSnowCount * 0.78));
       snowGeometry.setDrawRange(0, activeSnowCount);
@@ -803,24 +855,55 @@ import * as THREE from "../vendor/three.module.min.js";
   music.loop = true;
   music.preload = "auto";
   music.volume = 0.5;
+  let musicEnabled = true;
+  try {
+    musicEnabled = localStorage.getItem("christmas-music-enabled") !== "false";
+  } catch (_) {}
   const updateMusicButton = (enabled) => {
     musicButton.setAttribute("aria-pressed", String(enabled));
     musicButton.setAttribute("aria-label", enabled ? "Tắt nhạc Noel" : "Bật nhạc Noel");
     musicButton.title = enabled ? "Tắt nhạc Noel" : "Bật nhạc Noel";
   };
+  const setMusicEnabled = (enabled) => {
+    musicEnabled = enabled;
+    try {
+      localStorage.setItem("christmas-music-enabled", String(enabled));
+    } catch (_) {}
+    updateMusicButton(enabled);
+  };
   const playMusic = () => {
+    if (!musicEnabled) return;
     music.play().catch(() => {
-      updateMusicButton(false);
-      announce("Trình duyệt đã chặn tự phát nhạc. Chạm vào biểu tượng loa để bật nhạc.");
+      updateMusicButton(true);
+      announce("Nhạc sẽ tự bật sau khi bạn chạm hoặc nhấn vào trang.");
     });
   };
-  music.addEventListener("play", () => updateMusicButton(true));
-  music.addEventListener("pause", () => updateMusicButton(false));
-  musicButton.addEventListener("click", () => {
-    if (music.paused) playMusic();
-    else music.pause();
+  music.addEventListener("play", () => {
+    if (musicEnabled) updateMusicButton(true);
   });
-  playMusic();
+  music.addEventListener("pause", () => {
+    if (!musicEnabled) updateMusicButton(false);
+  });
+  musicButton.addEventListener("click", () => {
+    if (musicEnabled) {
+      setMusicEnabled(false);
+      music.pause();
+    } else {
+      setMusicEnabled(true);
+      playMusic();
+    }
+  });
+  const unlockMusic = () => {
+    if (!musicEnabled || !music.paused) return;
+    playMusic();
+  };
+  window.addEventListener("pointerdown", unlockMusic, { once: true });
+  window.addEventListener("keydown", unlockMusic, { once: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) playMusic();
+  });
+  updateMusicButton(musicEnabled);
+  if (musicEnabled) playMusic();
 
   const wishMessages = [
     "Chúc cô gái đáng yêu luôn rạng rỡ, tự tin và gặp thật nhiều điều tốt đẹp trong mùa Giáng Sinh này.",
@@ -957,8 +1040,23 @@ import * as THREE from "../vendor/three.module.min.js";
     });
   });
 
+  await yieldToBrowser();
   resize();
   scene.classList.add("scene--ready");
   renderer.render(world, camera);
+  window.__christmasPerformance.readyAt = performance.now();
+  window.__christmasPerformance.readyMs = Math.round(window.__christmasPerformance.readyAt - window.__christmasPerformance.initStartedAt);
+  window.__christmasPerformance.firstContentAt = performance.now();
+  updateLoader("Khung cảnh đã sẵn sàng");
+  if (sceneLoader) {
+    sceneLoader.classList.add("is-ready");
+  }
   startAnimation();
+  };
+
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      initialize();
+    }, 0);
+  });
 })();
